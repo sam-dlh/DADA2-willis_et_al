@@ -1,0 +1,46 @@
+---
+title: "extraction"
+output: html_document
+date: "2026-12-20"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## extraction des données de l'article 
+
+```{r}
+projet <- "PRJNA506220"
+url <- paste0("https://www.ebi.ac.uk/ena/portal/api/filereport?accession=", projet,
+              "&result=read_run&fields=run_accession,sample_alias,library_name,read_count,fastq_ftp&format=tsv")
+infos <- read.delim(url)
+write.csv(infos, "infos_echantillons.csv", row.names = FALSE)
+head(infos)
+```
+```{r}
+nrow(infos)
+```
+```{r}
+options(timeout = 1200)
+infos$region <- ifelse(grepl("^16SV4", infos$sample_alias), "V4V5", "V6V8")
+table(infos$region)
+write.csv(infos, "infos_echantillons.csv", row.names = FALSE)
+
+for (i in seq_len(nrow(infos))) {
+  dossier <- file.path("data", infos$region[i])
+  dir.create(dossier, recursive = TRUE, showWarnings = FALSE)
+  for (l in strsplit(infos$fastq_ftp[i], ";")[[1]]) {
+    dest <- file.path(dossier, basename(l))
+    essai <- 0
+    while (!file.exists(dest) && essai < 5) {
+      essai <- essai + 1
+      tmp <- paste0(dest, ".part")
+      ok <- tryCatch(download.file(paste0("https://", l), tmp, mode = "wb") == 0,
+                     error = function(e) FALSE)
+      if (ok) file.rename(tmp, dest) else { unlink(tmp); Sys.sleep(5) }
+    }
+  }
+}
+```
+
