@@ -72,4 +72,7 @@ mergers <- mergePairs(dadaFs, derepFs, dadaRs, derepRs, verbose=TRUE)
 # Inspect the merger data.frame from the first sample
 head(mergers[[1]])
 ```
+il y a 37 à 43 bases de chevauchement et aucun mismatch 
+
+## Construct sequence table 
 
