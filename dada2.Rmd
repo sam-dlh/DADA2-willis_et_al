@@ -8,7 +8,7 @@ date: "2026-12-20"
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-## Région V4-V5
+# Région V4-V5
 
 Getting ready 
 ```{r}
@@ -21,9 +21,49 @@ fnRs <- sort(list.files(path, pattern = "_2.fastq.gz", full.names = TRUE))
 sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
 length(fnFs)
 ```
-Reads quality profiles 
+##Reads quality profiles 
 ```{r}
 plotQualityProfile(fnFs[1:2])
 plotQualityProfile(fnRs[1:2])
 ```
+La qualité des reads forwards baisse vers 250 et celle des reads reverse diminue vers 150. La région V4-V5 fait 412 pb. On coupe nos reads de sorte à avoir une somme des deux lectures de 450 pb, ce qui permet d'avoir 38 bases de chevauchement. Vers 200, la qualité moyenne des reads reverse est encore de 25, ce qui représente entre 0,1% et 1% d'erreur, ce qui est acceptable. 
+On coupe donc les reads forward à 250, et les reverse à 200. On retire aussi les amorces : 19 bases pour les forawrds (515F-Y), et 20 bases pour les reverses (926R). 
 
+##Filter and trim 
+```{r}
+filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
+filtRs <- file.path(path, "filtered", paste0(sample.names, "_R_filt.fastq.gz"))
+
+out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs,
+trimLeft = c(19, 20), #pour enlever les amorces 
+truncLen = c(250, 200), maxN = 0, maxEE = c(2, 2), truncQ = 2,
+rm.phix = TRUE, compress = TRUE, multithread = FALSE)
+head(out)
+```
+##learn error rates 
+```{r}
+errF <- learnErrors(filtFs, multithread=TRUE)
+errR <- learnErrors(filtRs, multithread=TRUE)
+plotErrors(errF, nominalQ=TRUE)
+```
+Les erreurs observées (les points) suivent bien le modèle d'erreur (la courbe noire). Le modèle décrit donc correctement les erreurs
+
+##dereplication 
+```{r}
+derepFs <- derepFastq(filtFs, verbose=TRUE)
+derepRs <- derepFastq(filtRs, verbose=TRUE)
+# Name the derep-class objects by the sample names
+names(derepFs) <- sample.names
+names(derepRs) <- sample.names
+```
+
+## Sample inference 
+```{r}
+dadaFs <- dada(derepFs, err=errF, multithread=TRUE)
+dadaRs <- dada(derepRs, err=errR, multithread=TRUE)
+```
+```{r}
+dadaFs[[1]]
+```
+
+## Merge paired reads
