@@ -102,3 +102,11 @@ head(track)
 On perd des reads de manière modérée à chaque étape, donc les filtres ne sont pas trop stricts. 
 
 ## Assign taxonomy 
+```{r}
+taxa <- assignTaxonomy(seqtab.nochim, "data/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread = 2)
+saveRDS(taxa, "taxa_V4V5.rds")
+taxa.print <- taxa
+rownames(taxa.print) <- NULL
+head(taxa.print)
+```
+
