@@ -75,4 +75,13 @@ head(mergers[[1]])
 il y a 37 à 43 bases de chevauchement et aucun mismatch 
 
 ## Construct sequence table 
+```{r}
+seqtab <- makeSequenceTable(mergers)
+dim(seqtab)
+#inspect distribution of sequence lengths
+table(nchar(getSequences(seqtab)))
+```
+On a 24 échantillons, 10 382 ASVs, et des séquences entre 365 et 377 pb (avec certaines séquences très courtes ou très longues qui seront probablement éliminées aux chimères). On s'attendait à des séquences proches de 373 pb puisque le fragment V4-V5 fait 412pb avec les amorces et 373 pb sans les amorces (qu'on a retirées). 
+
+##Remove chimeras 
 
