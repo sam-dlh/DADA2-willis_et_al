@@ -91,5 +91,14 @@ sum(seqtab.nochim) / sum(seqtab)
 ```
 On a donc 1523 ASVs, en conservant 81% des reads. 
 
-##Tracks reads through the pipeline 
+##Track reads through the pipeline 
+```{r}
+getN <- function(x) sum(getUniques(x))
+track <- cbind(out, sapply(dadaFs, getN), sapply(dadaRs, getN), sapply(mergers, getN), rowSums(seqtab.nochim))
+colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "nonchim")
+rownames(track) <- sample.names
+head(track)
+```
+On perd des reads de manière modérée à chaque étape, donc les filtres ne sont pas trop stricts. 
 
+## Assign taxonomy 
