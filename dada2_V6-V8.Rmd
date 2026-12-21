@@ -134,7 +134,7 @@ On veut connaitre les informations des fichiers pour déterminer les colonnes ut
 head(read.csv("infos_echantillons.csv"))
 ```
 
-On a les informations des échantillons dans le nom 16SV4 (ARNr 16S, région V6-V8), HL pour la station, XXm pour la profondeur, L ou S pour la fraction de taille. On remplit donc l'objet ps avec ces informations. 
+On a les informations des échantillons dans le nom 16SV6 (ARNr 16S, région V6-V8), HL pour la station, XXm pour la profondeur, L ou S pour la fraction de taille. On remplit donc l'objet ps avec ces informations. 
 ```{r}
 infos <- read.csv("infos_echantillons.csv")
 #on fait coincider chaque échantillon à sa ligne
@@ -156,7 +156,7 @@ On fait la diversité alpha avec une couleur par station et une forme par fracti
 plot_richness(ps, x = "Profondeur", measures = c("Shannon", "Simpson"),
               color = "Station", shape = "Fraction")
 ```
-La station HL2 est moins diversifiée que les station HL4 et HL6. La diversité tend aussi à augmenter avec la profondeur. 
+Comme V4-V5, la station HL2 est moins diversifiée que les station HL4 et HL6. La diversité tend aussi à augmenter avec la profondeur. Mais ici, la fraction L est plus diversifié que la fraction S. 
 
 ###Ordination 
 ```{r}
