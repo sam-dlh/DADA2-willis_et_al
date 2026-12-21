@@ -92,7 +92,7 @@ colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "n
 rownames(track) <- sample.names
 head(track)
 ```
-On perd des reads de manière modérée à chaque étape, donc les filtres ne sont pas trop stricts. 
+On perd des reads de manière modérée à chaque étape, donc les filtres ne sont pas trop stricts. Néanmoins, on perd une plus grosse proportion de reads qu'avec V4-V5, dû au chevauchement qui est plus court. 
 
 ## Assign taxonomy 
 ```{r}
