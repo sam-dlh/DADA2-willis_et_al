@@ -33,10 +33,12 @@ On coupe donc les reads forward à 260, et les reverse à 210. On retire aussi l
 ```{r}
 filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
 filtRs <- file.path(path, "filtered", paste0(sample.names, "_R_filt.fastq.gz"))
+names(filtFs) <- sample.names
+names(filtRs) <- sample.names
 
 out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs,
-trimLeft = c(19, 20), #pour enlever les amorces 
-truncLen = c(250, 200), maxN = 0, maxEE = c(2, 2), truncQ = 2,
+trimLeft = c(17, 17), #pour enlever les amorces 
+truncLen = c(260, 210), maxN = 0, maxEE = c(2, 2), truncQ = 2,
 rm.phix = TRUE, compress = TRUE, multithread = FALSE)
 head(out)
 ```
@@ -46,7 +48,7 @@ errF <- learnErrors(filtFs, multithread=TRUE)
 errR <- learnErrors(filtRs, multithread=TRUE)
 plotErrors(errF, nominalQ=TRUE)
 ```
-Les erreurs observées (les points) suivent bien le modèle d'erreur (la courbe noire). Le modèle décrit donc correctement les erreurs
+Les erreurs observées (les points) suivent bien le modèle d'erreur (la courbe noire). Le modèle décrit donc correctement les erreurs. 
 
 ##dereplication 
 ```{r}
