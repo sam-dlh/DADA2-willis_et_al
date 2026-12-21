@@ -136,3 +136,25 @@ ps
 ```
 On a bien 1523 ASVs, 24 échantillons, la taxonomie sur 6 rangs et les séquences. 
 
+On veut connaitre les inforsmations des fichiers pour déterminer les colonnes utiles au tableau samdf 
+```{r}
+head(read.csv("infos_echantillons.csv"))
+```
+
+On a les informations des échantillons dans le nom 16SV4 (ARNr 16S, région V4-V5), HL pour la station, XXm pour la profondeur, L ou S pour la fraction de taille. On remplit donc l'objet ps avec ces informations. 
+```{r}
+infos <- read.csv("infos_echantillons.csv")
+#on fait coincider chaque échantillon à sa ligne
+i <- match(sample_names(ps), infos$run_accession)
+if (anyNA(i)) i <- match(sample_names(ps), infos$sample_alias)
+nom <- gsub("_", "", sub("^16SV[46]_", "", infos$sample_alias[i]))
+
+#on définit le nouveau samdf
+samdf$Station    <- substr(nom, 1, 3)
+samdf$Profondeur <- as.integer(sub("m.*", "", substr(nom, 4, 99)))
+samdf$Fraction   <- sub(".*m", "", nom)
+
+sample_data(ps) <- sample_data(samdf)   # met le nouveau samdf dans ps
+samdf
+```
+
