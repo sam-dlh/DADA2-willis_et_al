@@ -50,30 +50,25 @@ plotErrors(errF, nominalQ=TRUE)
 ```
 Les erreurs observées (les points) suivent bien le modèle d'erreur (la courbe noire). Le modèle décrit donc correctement les erreurs. 
 
-##dereplication 
+## dereplication, sample inference, merge paired end 
+On réalise cette fois ces étapes un échantillon à la fois à cause du manque de RAM. 
 ```{r}
-derepFs <- derepFastq(filtFs, verbose=TRUE)
-derepRs <- derepFastq(filtRs, verbose=TRUE)
-# Name the derep-class objects by the sample names
-names(derepFs) <- sample.names
-names(derepRs) <- sample.names
+dadaFs <- dadaRs <- mergers <- vector("list", length(sample.names))
+names(dadaFs) <- names(dadaRs) <- names(mergers) <- sample.names
+for (sam in sample.names) {
+  cat("Traitement de", sam, "\n")
+  derepF <- derepFastq(filtFs[sam])
+  dadaFs[[sam]] <- dada(derepF, err = errF, multithread = TRUE)
+  derepR <- derepFastq(filtRs[sam])
+  dadaRs[[sam]] <- dada(derepR, err = errR, multithread = TRUE)
+  mergers[[sam]] <- mergePairs(dadaFs[[sam]], derepF, dadaRs[[sam]], derepR)
+  rm(derepF, derepR); gc()
+}
+saveRDS(mergers, "mergers_V6V8.rds")
 ```
 
-## Sample inference 
-```{r}
-dadaFs <- dada(derepFs, err=errF, multithread=TRUE)
-dadaRs <- dada(derepRs, err=errR, multithread=TRUE)
-```
-```{r}
-dadaFs[[1]]
-```
 
-## Merge paired reads
-```{r}
-mergers <- mergePairs(dadaFs, derepFs, dadaRs, derepRs, verbose=TRUE)
-# Inspect the merger data.frame from the first sample
-head(mergers[[1]])
-```
+
 il y a 37 à 43 bases de chevauchement et aucun mismatch 
 
 ## Construct sequence table 
