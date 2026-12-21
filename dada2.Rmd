@@ -163,4 +163,25 @@ On fait la diversité alpha avec une couleur par station et une forme par fracti
 plot_richness(ps, x = "Profondeur", measures = c("Shannon", "Simpson"),
               color = "Station", shape = "Fraction")
 ```
+La station HL2 est moins diversifiée que les station HL4 et HL6. La diversité tend aussi à augmenter avec la profondeur. 
+
+###Ordination 
+```{r}
+# Transform data to proportions as appropriate for Bray-Curtis distances
+ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
+ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
+plot_ordination(ps.prop, ord.nmds.bray, color = "Station", shape = "Fraction", title = "Bray NMDS")
+```
+La fraction (rond/triangles) sépare le plus les communauté, et ensuite la station (couleurs) avec HL2 en haut, HL4 au milieu, HL6 en bas. 
+
+### Bar plot 
+On regarde la composition des 20 ASVs les plus abondants 
+```{r}
+top20 <- names(sort(taxa_sums(ps), decreasing = TRUE))[1:20]
+ps.top20 <- transform_sample_counts(ps, function(OTU) OTU / sum(OTU))
+ps.top20 <- prune_taxa(top20, ps.top20)
+plot_bar(ps.top20, x = "Profondeur", fill = "Family") + facet_wrap(~ Station + Fraction, scales = "free_x")
+```
+NA correspond aux chloroplastes, il n'avaient pas de famille ni de genre dans la taxonomie, ils sont les plus abondants. Les flavobacteriaceae et les Paracoccaceae dominent la fraction s. 
+
 
