@@ -102,7 +102,7 @@ taxa.print <- taxa
 rownames(taxa.print) <- NULL
 head(taxa.print)
 ```
-Les ASVs sont classés jusqu'au genre. 
+Les ASVs sont assignés jusqu'au genre. 
 
 ##Philoseq
 
