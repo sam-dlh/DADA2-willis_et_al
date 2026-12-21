@@ -165,7 +165,14 @@ ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
 ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
 plot_ordination(ps.prop, ord.nmds.bray, color = "Station", shape = "Fraction", title = "Bray NMDS")
 ```
-La fraction (rond/triangles) sépare le plus les communauté, et ensuite la station (couleurs) avec HL2 en haut, HL4 au milieu, HL6 en bas. 
+Les fractions (ronds à gauche / triangles à droite)  n'ont pas les mêmes communautés, et ensuite la station (couleurs) divise aussi les communautés avec HL2 en haut, HL4 au milieu, HL6 en bas. 
+On a un triangle HL2 très excentré à droite. Il se peut que ce soit l'échantillon le plus profond. On vérifie : 
+```{r}
+ord.nmds.bray$stress
+plot_ordination(ps.prop, ord.nmds.bray, color = "Station", shape = "Fraction", label = "Profondeur")
+```
+Les échantillons excentrés sont effectivement les plus profonds : les communautés sont aussi séparées selon la fraction de taille, même si cet effet est moins marqué. 
+Le stress, de 0,79, montre que le graphique est fiable (inférieur à 0,1). 
 
 ### Bar plot 
 On regarde la composition des 20 ASVs les plus abondants 
@@ -175,6 +182,8 @@ ps.top20 <- transform_sample_counts(ps, function(OTU) OTU / sum(OTU))
 ps.top20 <- prune_taxa(top20, ps.top20)
 plot_bar(ps.top20, x = "Profondeur", fill = "Family") + facet_wrap(~ Station + Fraction, scales = "free_x")
 ```
-NA correspond aux chloroplastes, il n'avaient pas de famille ni de genre dans la taxonomie, ils sont les plus abondants. Les flavobacteriaceae et les Paracoccaceae dominent la fraction s. 
+Clade I correspond aux Pelagibacterales. Elles sont très présentes dans la fraction S. 
+NA chloroplastes, il n'avaient pas de famille ni de genre dans la taxonomie, ils sont plutôt présents en fraction L HL2. 
+Les flavobacteriaceae sont très présents en fraction S aux stations HL4 et HL6, et en profondeur dans la station HL2. Les Paracoccaceae sont aussi très présents dans la fraction s des stations HL2 et HL4, moins dans la station HL6. 
 
 
