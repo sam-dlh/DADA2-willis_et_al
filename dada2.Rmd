@@ -109,4 +109,4 @@ taxa.print <- taxa
 rownames(taxa.print) <- NULL
 head(taxa.print)
 ```
-
+On a la taxonomie 
