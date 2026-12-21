@@ -26,8 +26,8 @@ length(fnFs)
 plotQualityProfile(fnFs[1:2])
 plotQualityProfile(fnRs[1:2])
 ```
-La qualité des reads forwards baisse vers 250 et celle des reads reverse diminue vers 150. La région V6-V8 fait 412 pb. On coupe nos reads de sorte à avoir une somme des deux lectures de 450 pb, ce qui permet d'avoir 38 bases de chevauchement. Vers 200, la qualité moyenne des reads reverse est encore de 25, ce qui représente entre 0,1% et 1% d'erreur, ce qui est acceptable. 
-On coupe donc les reads forward à 250, et les reverse à 200. On retire aussi les amorces : 19 bases pour les forawrds (515F-Y), et 20 bases pour les reverses (926R). 
+La qualité des reads forwards baisse vers 200 et celle des reads reverse diminue vers 150, de manière similaire à la région V4-V5. La région V6-V8 fait 438 pb amorces comprises. On coupe nos reads de sorte à avoir une somme des deux lectures de 470 pb, ce qui permet d'avoir 32 bases de chevauchement. 
+On coupe donc les reads forward à 260, et les reverse à 210. On retire aussi les amorces : 17 bases pour les forwards (B969F), et 17 bases pour les reverses (BA1406R). 
 
 ##Filter and trim 
 ```{r}
