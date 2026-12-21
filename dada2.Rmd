@@ -109,4 +109,30 @@ taxa.print <- taxa
 rownames(taxa.print) <- NULL
 head(taxa.print)
 ```
-On a la taxonomie 
+Les ASVs sont classés jusqu'au genre. 
+
+##Philoseq
+
+```{r}
+library(phyloseq); packageVersion("phyloseq")
+library(Biostrings); packageVersion("Biostrings")
+library(ggplot2); packageVersion("ggplot2")
+
+seqtab.nochim <- readRDS("seqtab_nochim_V4V5.rds")
+taxa <- readRDS("taxa_V4V5.rds")
+
+#tableau de description des échantillons
+samdf <- data.frame(Echantillon = rownames(seqtab.nochim))
+rownames(samdf) <- rownames(seqtab.nochim)
+
+ps <- phyloseq(otu_table(seqtab.nochim, taxa_are_rows = FALSE),
+               sample_data(samdf), tax_table(taxa))
+
+dna <- Biostrings::DNAStringSet(taxa_names(ps))
+names(dna) <- taxa_names(ps)
+ps <- merge_phyloseq(ps, dna)
+taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
+ps
+```
+On a bien 1523 ASVs, 24 échantillons, la taxonomie sur 6 rangs et les séquences. 
+
