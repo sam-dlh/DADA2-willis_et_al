@@ -82,7 +82,7 @@ dim(seqtab.nochim)
 sum(seqtab.nochim) / sum(seqtab)
 saveRDS(seqtab.nochim, "seqtab_nochim_V6V8.rds")
 ```
-On a donc 1523 ASVs, en conservant 81% des reads. 
+On a donc 1886 ASVs, en conservant environ 80,9% des reads. 
 
 ##Track reads through the pipeline 
 ```{r}
