@@ -157,4 +157,10 @@ samdf$Fraction   <- sub(".*m", "", nom)
 sample_data(ps) <- sample_data(samdf)   # met le nouveau samdf dans ps
 samdf
 ```
+### diversité alpha
+On fait la diversité alpha avec une couleur par station et une forme par fraction de taille 
+```{r}
+plot_richness(ps, x = "Profondeur", measures = c("Shannon", "Simpson"),
+              color = "Station", shape = "Fraction")
+```
 
