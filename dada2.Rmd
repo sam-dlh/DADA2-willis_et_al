@@ -1,6 +1,6 @@
 ---
 title: "dada2_WILLIS"
-output: html_document
+output: github_document
 date: "2026-12-20"
 ---
 
@@ -21,7 +21,17 @@ fnRs <- sort(list.files(path, pattern = "_2.fastq.gz", full.names = TRUE))
 sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
 length(fnFs)
 ```
-##Reads quality profiles 
+```{r}
+# Résultats déjà calculés
+mergers <- readRDS("mergers_V4V5.rds")
+seqtab.nochim <- readRDS("seqtab_nochim_V4V5.rds")
+track <- readRDS("track_V4V5.rds")
+taxa <- readRDS("taxa_V4V5.rds")
+head(track)
+```
+
+
+## Reads quality profiles 
 ```{r}
 plotQualityProfile(fnFs[1:2])
 plotQualityProfile(fnRs[1:2])
@@ -29,8 +39,8 @@ plotQualityProfile(fnRs[1:2])
 La qualité des reads forwards baisse vers 250 et celle des reads reverse diminue vers 150. La région V4-V5 fait 412 pb. On coupe nos reads de sorte à avoir une somme des deux lectures de 450 pb, ce qui permet d'avoir 38 bases de chevauchement. Vers 200, la qualité moyenne des reads reverse est encore de 25, ce qui représente entre 0,1% et 1% d'erreur, ce qui est acceptable. 
 On coupe donc les reads forward à 250, et les reverse à 200. On retire aussi les amorces : 19 bases pour les forawrds (515F-Y), et 20 bases pour les reverses (926R). 
 
-##Filter and trim 
-```{r}
+## Filter and trim 
+```{r, eval=FALSE}
 filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
 filtRs <- file.path(path, "filtered", paste0(sample.names, "_R_filt.fastq.gz"))
 
@@ -40,16 +50,24 @@ truncLen = c(250, 200), maxN = 0, maxEE = c(2, 2), truncQ = 2,
 rm.phix = TRUE, compress = TRUE, multithread = FALSE)
 head(out)
 ```
-##learn error rates 
-```{r}
+## learn error rates 
+```{r, eval=FALSE}
 errF <- learnErrors(filtFs, multithread=TRUE)
 errR <- learnErrors(filtRs, multithread=TRUE)
+```
+
+```{r, eval=FALSE}
 plotErrors(errF, nominalQ=TRUE)
 ```
+```{r}
+#afficher le graphique des plot errors enregistré
+knitr::include_graphics("plotErrors_V4V5.png")
+```
+
 Les erreurs observées (les points) suivent bien le modèle d'erreur (la courbe noire). Le modèle décrit donc correctement les erreurs
 
-##dereplication 
-```{r}
+## dereplication 
+```{r, eval=FALSE}
 derepFs <- derepFastq(filtFs, verbose=TRUE)
 derepRs <- derepFastq(filtRs, verbose=TRUE)
 # Name the derep-class objects by the sample names
@@ -58,16 +76,16 @@ names(derepRs) <- sample.names
 ```
 
 ## Sample inference 
-```{r}
+```{r, eval=FALSE}
 dadaFs <- dada(derepFs, err=errF, multithread=TRUE)
 dadaRs <- dada(derepRs, err=errR, multithread=TRUE)
 ```
-```{r}
+```{r, eval=FALSE}
 dadaFs[[1]]
 ```
 
 ## Merge paired reads
-```{r}
+```{r, eval=FALSE}
 mergers <- mergePairs(dadaFs, derepFs, dadaRs, derepRs, verbose=TRUE)
 # Inspect the merger data.frame from the first sample
 head(mergers[[1]])
@@ -83,16 +101,16 @@ table(nchar(getSequences(seqtab)))
 ```
 On a 24 échantillons, 10 382 ASVs, et des séquences entre 365 et 377 pb (avec certaines séquences très courtes ou très longues qui seront probablement éliminées aux chimères). On s'attendait à des séquences proches de 373 pb puisque le fragment V4-V5 fait 412pb avec les amorces et 373 pb sans les amorces (qu'on a retirées). 
 
-##Remove chimeras 
-```{r}
+## Remove chimeras 
+```{r, eval=FALSE}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method = "consensus", multithread = TRUE, verbose = TRUE)
 dim(seqtab.nochim)
 sum(seqtab.nochim) / sum(seqtab)
 ```
 On a donc 1523 ASVs, en conservant 81% des reads. 
 
-##Track reads through the pipeline 
-```{r}
+## Track reads through the pipeline 
+```{r, eval=FALSE}
 getN <- function(x) sum(getUniques(x))
 track <- cbind(out, sapply(dadaFs, getN), sapply(dadaRs, getN), sapply(mergers, getN), rowSums(seqtab.nochim))
 colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "nonchim")
@@ -102,7 +120,7 @@ head(track)
 On perd des reads de manière modérée à chaque étape, donc les filtres ne sont pas trop stricts. 
 
 ## Assign taxonomy 
-```{r}
+```{r, eval=FALSE}
 taxa <- assignTaxonomy(seqtab.nochim, "data/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread = 2)
 saveRDS(taxa, "taxa_V4V5.rds")
 taxa.print <- taxa
@@ -111,7 +129,7 @@ head(taxa.print)
 ```
 Les ASVs sont classés jusqu'au genre. 
 
-##Philoseq
+## Philoseq
 
 ```{r}
 library(phyloseq); packageVersion("phyloseq")
@@ -156,6 +174,7 @@ samdf$Fraction   <- sub(".*m", "", nom)
 
 sample_data(ps) <- sample_data(samdf)   # met le nouveau samdf dans ps
 samdf
+saveRDS(ps, "ps_V4V5.rds")
 ```
 ### diversité alpha
 On fait la diversité alpha avec une couleur par station et une forme par fraction de taille 
@@ -165,8 +184,9 @@ plot_richness(ps, x = "Profondeur", measures = c("Shannon", "Simpson"),
 ```
 La station HL2 est moins diversifiée que les station HL4 et HL6. La diversité tend aussi à augmenter avec la profondeur. 
 
-###Ordination 
+### Ordination 
 ```{r}
+set.seed(100)
 # Transform data to proportions as appropriate for Bray-Curtis distances
 ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
 ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
