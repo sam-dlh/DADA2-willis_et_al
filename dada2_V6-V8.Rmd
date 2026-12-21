@@ -66,25 +66,21 @@ for (sam in sample.names) {
 }
 saveRDS(mergers, "mergers_V6V8.rds")
 ```
-
-
-
-il y a 37 à 43 bases de chevauchement et aucun mismatch 
-
 ## Construct sequence table 
 ```{r}
+head(mergers[[1]])
 seqtab <- makeSequenceTable(mergers)
 dim(seqtab)
-#inspect distribution of sequence lengths
 table(nchar(getSequences(seqtab)))
 ```
-On a 24 échantillons, 10 382 ASVs, et des séquences entre 365 et 377 pb (avec certaines séquences très courtes ou très longues qui seront probablement éliminées aux chimères). On s'attendait à des séquences proches de 373 pb puisque le fragment V6-V8 fait 412pb avec les amorces et 373 pb sans les amorces (qu'on a retirées). 
+il y a 32 à 35 bases de chevauchement et aucun mismatch. On a 24 échantillons et 12 662 ASVs. Les séquences font entre 380 et 410 pb, proches des 404 pb attendus (V6-V8 sans amorces). 
 
 ##Remove chimeras 
 ```{r}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method = "consensus", multithread = TRUE, verbose = TRUE)
 dim(seqtab.nochim)
 sum(seqtab.nochim) / sum(seqtab)
+saveRDS(seqtab.nochim, "seqtab_nochim_V6V8.rds")
 ```
 On a donc 1523 ASVs, en conservant 81% des reads. 
 
