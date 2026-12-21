@@ -1,0 +1,187 @@
+---
+title: "dada2_WILLIS"
+output: html_document
+date: "2026-12-20"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Région V6-V8
+
+##Getting ready 
+```{r}
+library(dada2)
+path <- "data/V6V8"
+# Forward and reverse fastq filenames 
+fnFs <- sort(list.files(path, pattern = "_1.fastq.gz", full.names = TRUE))
+fnRs <- sort(list.files(path, pattern = "_2.fastq.gz", full.names = TRUE))
+# Extract sample names
+sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
+length(fnFs)
+```
+##Reads quality profiles 
+```{r}
+plotQualityProfile(fnFs[1:2])
+plotQualityProfile(fnRs[1:2])
+```
+La qualité des reads forwards baisse vers 250 et celle des reads reverse diminue vers 150. La région V6-V8 fait 412 pb. On coupe nos reads de sorte à avoir une somme des deux lectures de 450 pb, ce qui permet d'avoir 38 bases de chevauchement. Vers 200, la qualité moyenne des reads reverse est encore de 25, ce qui représente entre 0,1% et 1% d'erreur, ce qui est acceptable. 
+On coupe donc les reads forward à 250, et les reverse à 200. On retire aussi les amorces : 19 bases pour les forawrds (515F-Y), et 20 bases pour les reverses (926R). 
+
+##Filter and trim 
+```{r}
+filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
+filtRs <- file.path(path, "filtered", paste0(sample.names, "_R_filt.fastq.gz"))
+
+out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs,
+trimLeft = c(19, 20), #pour enlever les amorces 
+truncLen = c(250, 200), maxN = 0, maxEE = c(2, 2), truncQ = 2,
+rm.phix = TRUE, compress = TRUE, multithread = FALSE)
+head(out)
+```
+##learn error rates 
+```{r}
+errF <- learnErrors(filtFs, multithread=TRUE)
+errR <- learnErrors(filtRs, multithread=TRUE)
+plotErrors(errF, nominalQ=TRUE)
+```
+Les erreurs observées (les points) suivent bien le modèle d'erreur (la courbe noire). Le modèle décrit donc correctement les erreurs
+
+##dereplication 
+```{r}
+derepFs <- derepFastq(filtFs, verbose=TRUE)
+derepRs <- derepFastq(filtRs, verbose=TRUE)
+# Name the derep-class objects by the sample names
+names(derepFs) <- sample.names
+names(derepRs) <- sample.names
+```
+
+## Sample inference 
+```{r}
+dadaFs <- dada(derepFs, err=errF, multithread=TRUE)
+dadaRs <- dada(derepRs, err=errR, multithread=TRUE)
+```
+```{r}
+dadaFs[[1]]
+```
+
+## Merge paired reads
+```{r}
+mergers <- mergePairs(dadaFs, derepFs, dadaRs, derepRs, verbose=TRUE)
+# Inspect the merger data.frame from the first sample
+head(mergers[[1]])
+```
+il y a 37 à 43 bases de chevauchement et aucun mismatch 
+
+## Construct sequence table 
+```{r}
+seqtab <- makeSequenceTable(mergers)
+dim(seqtab)
+#inspect distribution of sequence lengths
+table(nchar(getSequences(seqtab)))
+```
+On a 24 échantillons, 10 382 ASVs, et des séquences entre 365 et 377 pb (avec certaines séquences très courtes ou très longues qui seront probablement éliminées aux chimères). On s'attendait à des séquences proches de 373 pb puisque le fragment V6-V8 fait 412pb avec les amorces et 373 pb sans les amorces (qu'on a retirées). 
+
+##Remove chimeras 
+```{r}
+seqtab.nochim <- removeBimeraDenovo(seqtab, method = "consensus", multithread = TRUE, verbose = TRUE)
+dim(seqtab.nochim)
+sum(seqtab.nochim) / sum(seqtab)
+```
+On a donc 1523 ASVs, en conservant 81% des reads. 
+
+##Track reads through the pipeline 
+```{r}
+getN <- function(x) sum(getUniques(x))
+track <- cbind(out, sapply(dadaFs, getN), sapply(dadaRs, getN), sapply(mergers, getN), rowSums(seqtab.nochim))
+colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "nonchim")
+rownames(track) <- sample.names
+head(track)
+```
+On perd des reads de manière modérée à chaque étape, donc les filtres ne sont pas trop stricts. 
+
+## Assign taxonomy 
+```{r}
+taxa <- assignTaxonomy(seqtab.nochim, "data/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread = 2)
+saveRDS(taxa, "taxa_V6V8.rds")
+taxa.print <- taxa
+rownames(taxa.print) <- NULL
+head(taxa.print)
+```
+Les ASVs sont classés jusqu'au genre. 
+
+##Philoseq
+
+```{r}
+library(phyloseq); packageVersion("phyloseq")
+library(Biostrings); packageVersion("Biostrings")
+library(ggplot2); packageVersion("ggplot2")
+
+seqtab.nochim <- readRDS("seqtab_nochim_V6V8.rds")
+taxa <- readRDS("taxa_V6V8.rds")
+
+#tableau de description des échantillons
+samdf <- data.frame(Echantillon = rownames(seqtab.nochim))
+rownames(samdf) <- rownames(seqtab.nochim)
+
+ps <- phyloseq(otu_table(seqtab.nochim, taxa_are_rows = FALSE),
+               sample_data(samdf), tax_table(taxa))
+
+dna <- Biostrings::DNAStringSet(taxa_names(ps))
+names(dna) <- taxa_names(ps)
+ps <- merge_phyloseq(ps, dna)
+taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
+ps
+```
+On a bien 1523 ASVs, 24 échantillons, la taxonomie sur 6 rangs et les séquences. 
+
+On veut connaitre les inforsmations des fichiers pour déterminer les colonnes utiles au tableau samdf 
+```{r}
+head(read.csv("infos_echantillons.csv"))
+```
+
+On a les informations des échantillons dans le nom 16SV4 (ARNr 16S, région V6-V8), HL pour la station, XXm pour la profondeur, L ou S pour la fraction de taille. On remplit donc l'objet ps avec ces informations. 
+```{r}
+infos <- read.csv("infos_echantillons.csv")
+#on fait coincider chaque échantillon à sa ligne
+i <- match(sample_names(ps), infos$run_accession)
+if (anyNA(i)) i <- match(sample_names(ps), infos$sample_alias)
+nom <- gsub("_", "", sub("^16SV[46]_", "", infos$sample_alias[i]))
+
+#on définit le nouveau samdf
+samdf$Station    <- substr(nom, 1, 3)
+samdf$Profondeur <- as.integer(sub("m.*", "", substr(nom, 4, 99)))
+samdf$Fraction   <- sub(".*m", "", nom)
+
+sample_data(ps) <- sample_data(samdf)   # met le nouveau samdf dans ps
+samdf
+```
+### diversité alpha
+On fait la diversité alpha avec une couleur par station et une forme par fraction de taille 
+```{r}
+plot_richness(ps, x = "Profondeur", measures = c("Shannon", "Simpson"),
+              color = "Station", shape = "Fraction")
+```
+La station HL2 est moins diversifiée que les station HL4 et HL6. La diversité tend aussi à augmenter avec la profondeur. 
+
+###Ordination 
+```{r}
+# Transform data to proportions as appropriate for Bray-Curtis distances
+ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
+ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
+plot_ordination(ps.prop, ord.nmds.bray, color = "Station", shape = "Fraction", title = "Bray NMDS")
+```
+La fraction (rond/triangles) sépare le plus les communauté, et ensuite la station (couleurs) avec HL2 en haut, HL4 au milieu, HL6 en bas. 
+
+### Bar plot 
+On regarde la composition des 20 ASVs les plus abondants 
+```{r}
+top20 <- names(sort(taxa_sums(ps), decreasing = TRUE))[1:20]
+ps.top20 <- transform_sample_counts(ps, function(OTU) OTU / sum(OTU))
+ps.top20 <- prune_taxa(top20, ps.top20)
+plot_bar(ps.top20, x = "Profondeur", fill = "Family") + facet_wrap(~ Station + Fraction, scales = "free_x")
+```
+NA correspond aux chloroplastes, il n'avaient pas de famille ni de genre dans la taxonomie, ils sont les plus abondants. Les flavobacteriaceae et les Paracoccaceae dominent la fraction s. 
+
+
