@@ -1,6 +1,6 @@
 ---
 title: "dada2_WILLIS"
-output: html_document
+output: github_document
 date: "2026-12-20"
 ---
 
@@ -10,7 +10,8 @@ knitr::opts_chunk$set(echo = TRUE)
 
 # Région V6-V8
 
-##Getting ready 
+## Getting ready 
+
 ```{r}
 library(dada2)
 path <- "data/V6V8"
@@ -21,7 +22,20 @@ fnRs <- sort(list.files(path, pattern = "_2.fastq.gz", full.names = TRUE))
 sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
 length(fnFs)
 ```
-##Reads quality profiles 
+```{r}
+# Résultats déjà calculés
+# Pour ne pas relancer les étapes longues (pas assez de RAM)
+errF <- readRDS("errF_V6V8.rds")
+errR <- readRDS("errR_V6V8.rds")
+mergers <- readRDS("mergers_V6V8.rds")
+seqtab.nochim <- readRDS("seqtab_nochim_V6V8.rds")
+track <- readRDS("track_V6V8.rds")
+taxa <- readRDS("taxa_V6V8.rds")
+head(track)
+```
+
+
+## Reads quality profiles 
 ```{r}
 plotQualityProfile(fnFs[1:2])
 plotQualityProfile(fnRs[1:2])
@@ -29,8 +43,8 @@ plotQualityProfile(fnRs[1:2])
 La qualité des reads forwards baisse vers 200 et celle des reads reverse diminue vers 150, de manière similaire à la région V4-V5. La région V6-V8 fait 438 pb amorces comprises. On coupe nos reads de sorte à avoir une somme des deux lectures de 470 pb, ce qui permet d'avoir 32 bases de chevauchement. 
 On coupe donc les reads forward à 260, et les reverse à 210. On retire aussi les amorces : 17 bases pour les forwards (B969F), et 17 bases pour les reverses (BA1406R). 
 
-##Filter and trim 
-```{r}
+## Filter and trim 
+```{r, eval=FALSE}
 filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
 filtRs <- file.path(path, "filtered", paste0(sample.names, "_R_filt.fastq.gz"))
 names(filtFs) <- sample.names
@@ -42,17 +56,20 @@ truncLen = c(260, 210), maxN = 0, maxEE = c(2, 2), truncQ = 2,
 rm.phix = TRUE, compress = TRUE, multithread = FALSE)
 head(out)
 ```
-##learn error rates 
-```{r}
+## learn error rates 
+```{r, eval=FALSE}
 errF <- learnErrors(filtFs, multithread=TRUE)
 errR <- learnErrors(filtRs, multithread=TRUE)
+```
+
+```{r}
 plotErrors(errF, nominalQ=TRUE)
 ```
 Les erreurs observées (les points) suivent bien le modèle d'erreur (la courbe noire). Le modèle décrit donc correctement les erreurs. 
 
 ## dereplication, sample inference, merge paired end 
 On réalise cette fois ces étapes un échantillon à la fois à cause du manque de RAM. 
-```{r}
+```{r, eval=FALSE}
 dadaFs <- dadaRs <- mergers <- vector("list", length(sample.names))
 names(dadaFs) <- names(dadaRs) <- names(mergers) <- sample.names
 for (sam in sample.names) {
@@ -75,8 +92,8 @@ table(nchar(getSequences(seqtab)))
 ```
 il y a 32 à 35 bases de chevauchement et aucun mismatch. On a 24 échantillons et 12 662 ASVs. Les séquences font entre 380 et 410 pb, proches des 404 pb attendus (V6-V8 sans amorces). 
 
-##Remove chimeras 
-```{r}
+## Remove chimeras 
+```{r, eval=FALSE}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method = "consensus", multithread = TRUE, verbose = TRUE)
 dim(seqtab.nochim)
 sum(seqtab.nochim) / sum(seqtab)
@@ -84,8 +101,8 @@ saveRDS(seqtab.nochim, "seqtab_nochim_V6V8.rds")
 ```
 On a donc 1886 ASVs, en conservant environ 80,9% des reads. 
 
-##Track reads through the pipeline 
-```{r}
+## Track reads through the pipeline 
+```{r, eval=FALSE}
 getN <- function(x) sum(getUniques(x))
 track <- cbind(out, sapply(dadaFs, getN), sapply(dadaRs, getN), sapply(mergers, getN), rowSums(seqtab.nochim))
 colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "nonchim")
@@ -95,7 +112,7 @@ head(track)
 On perd des reads de manière modérée à chaque étape, donc les filtres ne sont pas trop stricts. Néanmoins, on perd une plus grosse proportion de reads qu'avec V4-V5, dû au chevauchement qui est plus court. 
 
 ## Assign taxonomy 
-```{r}
+```{r, eval=FALSE}
 taxa <- assignTaxonomy(seqtab.nochim, "data/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread = 2)
 saveRDS(taxa, "taxa_V6V8.rds")
 taxa.print <- taxa
@@ -104,7 +121,7 @@ head(taxa.print)
 ```
 Les ASVs sont assignés jusqu'au genre. 
 
-##Philoseq
+## Philoseq
 
 ```{r}
 library(phyloseq); packageVersion("phyloseq")
@@ -158,7 +175,7 @@ plot_richness(ps, x = "Profondeur", measures = c("Shannon", "Simpson"),
 ```
 Comme V4-V5, la station HL2 est moins diversifiée que les station HL4 et HL6. La diversité tend aussi à augmenter avec la profondeur. Mais ici, la fraction L est plus diversifié que la fraction S. 
 
-###Ordination 
+### Ordination 
 ```{r}
 # Transform data to proportions as appropriate for Bray-Curtis distances
 ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
@@ -168,6 +185,7 @@ plot_ordination(ps.prop, ord.nmds.bray, color = "Station", shape = "Fraction", t
 Les fractions (ronds à gauche / triangles à droite)  n'ont pas les mêmes communautés, et ensuite la station (couleurs) divise aussi les communautés avec HL2 en haut, HL4 au milieu, HL6 en bas. 
 On a un triangle HL2 très excentré à droite. Il se peut que ce soit l'échantillon le plus profond. On vérifie : 
 ```{r}
+set.seed(100) #pour fixer le hasard
 ord.nmds.bray$stress
 plot_ordination(ps.prop, ord.nmds.bray, color = "Station", shape = "Fraction", label = "Profondeur")
 ```
