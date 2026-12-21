@@ -127,9 +127,9 @@ ps <- merge_phyloseq(ps, dna)
 taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
 ps
 ```
-On a bien 1523 ASVs, 24 échantillons, la taxonomie sur 6 rangs et les séquences. 
+On a bien 1886 ASVs, 24 échantillons, la taxonomie sur 6 rangs et les séquences. 
 
-On veut connaitre les inforsmations des fichiers pour déterminer les colonnes utiles au tableau samdf 
+On veut connaitre les informations des fichiers pour déterminer les colonnes utiles au tableau samdf 
 ```{r}
 head(read.csv("infos_echantillons.csv"))
 ```
