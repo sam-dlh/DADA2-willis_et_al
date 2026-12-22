@@ -35,4 +35,31 @@ table(sample_data(ps)$Region)
 ```{r}
 plot_richness(ps, x = "Profondeur", measures = c("Shannon", "Simpson"), color = "Station", shape = "Fraction") + facet_grid(variable ~ Region, scales = "free_y")
 ```
+Les deux régions montrent les mêmes tendances : la région HL2 est la moins diversifiée entre 1 et 40m, et se diversité augmente à 80m. 
+Néanmoins, la région V6V8 montre une diversité plus faible de la fraction S que ce que montre la région V4V5. 
+
+## Bar plot de 20 ASVs les plus abondants
+```{r}
+ps.prop <- transform_sample_counts(ps, function(x) x / sum(x))
+top45 <- names(sort(taxa_sums(ps45), decreasing = TRUE))[1:20]
+top68 <- names(sort(taxa_sums(ps68), decreasing = TRUE))[1:20]
+ps.top <- prune_taxa(c(top45, top68), ps.prop)
+plot_bar(ps.top, x = "Profondeur", fill = "Family") +
+  facet_grid(Region ~ Fraction + Station, scales = "free_x")
+```
+On voit que la fraction L est globalement similaire entre V6V8 et V4V5. La fraction S diffère : le clade I et les paracoccaceaes sont abondantes en V6V8 tandis que les nitrincolaceaes sont détectées via V4V5. 
+
+## Ordination
+On fait ce graphique en regroupant par genre : les deux régions n'ont pas d'ASVs en commun puisque ce sont deux régions différentes 
+```{r}
+ps.genre <- tax_glom(ps.prop, "Genus", NArm = FALSE)
+set.seed(100)
+ord <- ordinate(ps.genre, method = "NMDS", distance = "bray")
+ord$stress
+plot_ordination(ps.genre, ord, color = "Station", shape = "Fraction") +
+  geom_point(aes(alpha = Region), size = 3) +
+  scale_alpha_manual(values = c(V4V5 = 1, V6V8 = 0.4))
+```
+
+
 
