@@ -60,6 +60,7 @@ plot_ordination(ps.genre, ord, color = "Station", shape = "Fraction") +
   geom_point(aes(alpha = Region), size = 3) +
   scale_alpha_manual(values = c(V4V5 = 1, V6V8 = 0.4))
 ```
+Le choix de la région décale les communautés, mais les différences entre fraction et stations sont conservées. On a une diversité beta similaire.
 
-
+# On refait les figures de l'article
 
