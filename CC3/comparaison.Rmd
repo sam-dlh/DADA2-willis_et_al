@@ -1,0 +1,38 @@
+---
+title: "Comparaison"
+output: github_document
+date: "2026-12-22"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# On réunit les données des deux régions
+```{r}
+library(phyloseq); library(ggplot2)
+theme_set(theme_bw())
+
+ps45 <- readRDS("ps_V4V5.rds")
+ps68 <- readRDS("ps_V6V8.rds")
+# On distingue les ASVs de chaque région 
+taxa_names(ps45) <- paste0("V4V5_", taxa_names(ps45))
+taxa_names(ps68) <- paste0("V6V8_", taxa_names(ps68))
+sample_names(ps45) <- paste0("V4V5_", sample_names(ps45))
+sample_names(ps68) <- paste0("V6V8_", sample_names(ps68))
+sample_data(ps45)$Region <- "V4V5"
+sample_data(ps68)$Region <- "V6V8"
+
+ps <- merge_phyloseq(ps45, ps68)
+prof <- as.numeric(gsub("[^0-9.]", "", as.character(sample_data(ps)$Profondeur)))
+sample_data(ps)$Profondeur <- factor(prof)
+ps
+table(sample_data(ps)$Region)
+```
+
+# Comparaison des graphes phyloseq de V4-V5 et V6-V8 
+## Diversité alpha 
+```{r}
+plot_richness(ps, x = "Profondeur", measures = c("Shannon", "Simpson"), color = "Station", shape = "Fraction") + facet_grid(variable ~ Region, scales = "free_y")
+```
+
